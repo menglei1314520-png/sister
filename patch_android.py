@@ -1,4 +1,4 @@
-import os, sys
+import os, sys, shutil
 
 root = sys.argv[1]
 
@@ -39,4 +39,25 @@ else:
     g = g.replace("compileOptions {", "compileOptions {\n        coreLibraryDesugaringEnabled true", 1)
     g += "\ndependencies {\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'\n}\n"
     open(groovy, "w", encoding="utf-8").write(g)
+
+# 3. 自定义提醒语音：仓库里放了 reminder.mp3（或 .ogg/.wav）就自动启用
+for ext in ("mp3", "ogg", "wav"):
+    src = "reminder." + ext
+    if os.path.exists(src):
+        raw = os.path.join(root, "android/app/src/main/res/raw")
+        os.makedirs(raw, exist_ok=True)
+        shutil.copy(src, os.path.join(raw, src))
+        m = os.path.join(root, "lib/main.dart")
+        t = open(m, encoding="utf-8").read().replace("const hasVoice = false;", "const hasVoice = true;")
+        open(m, "w", encoding="utf-8").write(t)
+        print("voice enabled:", src)
+        break
+# 4. 插画：根目录的 plant1~5.png 复制进 assets
+ad = os.path.join(root, "assets")
+os.makedirs(ad, exist_ok=True)
+open(os.path.join(ad, ".keep"), "w").write("")
+for n in range(1, 6):
+    f = "plant%d.png" % n
+    if os.path.exists(f):
+        shutil.copy(f, os.path.join(ad, f))
 print("patched")
